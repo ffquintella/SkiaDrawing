@@ -12,16 +12,10 @@ namespace SkiaDrawing
         private bool disposed;
 
         /// <summary>
-        /// Gets or sets the color of this SolidBrush.
-        /// </summary>
-        public Color Color { get; set; }
-
-        /// <summary>
         /// Initializes a new instance of the SolidBrush class with the specified color.
         /// </summary>
         public SolidBrush(Color color): base(color)
         {
-            Color = color;
         }
 
         /// <summary>

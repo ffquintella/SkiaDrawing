@@ -46,6 +46,5 @@ tag: ## Create and push the Releases/<version> git tag
 	git tag Releases/$(VERSION)
 	git push origin Releases/$(VERSION)
 
-clean: ## Remove build outputs
-	dotnet clean SkiaDrawing.sln -c $(CONFIG)
-	rm -rf $(ARTIFACTS)
+clean: ## Remove build outputs (also deletes stale bin/ and obj/, e.g. after copying the checkout)
+	rm -rf $(ARTIFACTS) SkiaDrawing/bin SkiaDrawing/obj SkiaDrawing-Tests/bin SkiaDrawing-Tests/obj

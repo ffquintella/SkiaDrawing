@@ -81,7 +81,7 @@ namespace SkiaDrawing
             }
 
             // Draw the old bitmap at (0,0) after the transformations
-            canvas.DrawBitmap(oldSKB, 0, 0);
+            canvas.DrawBitmap(oldSKB, 0, 0, SKSamplingOptions.Default, null);
             canvas.Dispose();
 
             // Replace the old SKBitmap in 'bmp' with newSKB

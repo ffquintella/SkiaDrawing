@@ -386,7 +386,7 @@ namespace SkiaDrawing.Tests
             var bitmap = new Bitmap(100, 100);
             var graphics = Graphics.FromImage(bitmap);
             var rect = new Rectangle(10, 10, 80, 80);
-            Assert.Throws<ArgumentNullException>(() => graphics.FillRectangle((LinearGradientBrush)null, rect));
+            Assert.Throws<ArgumentNullException>(() => graphics.FillRectangle((LinearGradientBrush)null!, rect));
         }
 
         [Fact]
@@ -406,7 +406,7 @@ namespace SkiaDrawing.Tests
             var bitmap = new Bitmap(100, 100);
             var graphics = Graphics.FromImage(bitmap);
             var rect = new Rectangle(10, 10, 80, 80);
-            Assert.Throws<ArgumentNullException>(() => graphics.FillRectangle((SolidBrush)null, rect));
+            Assert.Throws<ArgumentNullException>(() => graphics.FillRectangle((SolidBrush)null!, rect));
         }
         
 
@@ -489,7 +489,7 @@ namespace SkiaDrawing.Tests
             var bitmap = new Bitmap(100, 100);
             var graphics = Graphics.FromImage(bitmap);
             var rect = new RectangleF(10, 10, 80, 80);
-            Assert.Throws<ArgumentNullException>(() => graphics.FillRectangle((SolidBrush)null, rect));
+            Assert.Throws<ArgumentNullException>(() => graphics.FillRectangle((SolidBrush)null!, rect));
         }
     }
 }

@@ -9,7 +9,8 @@
         <Description>This library is meant to be a drop-in replacement for System.Drawing witch is not multi plaftform since version 6. It uses SkiaSharp as it's engine and re-implement the classes of System.Drawing.</Description>
         <Copyright>2025 - Felipe Quintella</Copyright>
         <PackageProjectUrl>https://github.com/ffquintella/SkiaDrawing</PackageProjectUrl>
-        <PackageLicenseUrl>https://github.com/ffquintella/SkiaDrawing/blob/main/LICENSE</PackageLicenseUrl>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
         <RepositoryUrl>https://github.com/ffquintella/SkiaDrawing</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
         <AssemblyVersion>2.1.1</AssemblyVersion>
@@ -17,6 +18,10 @@
         <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
         <Version>2.1.1</Version>
     </PropertyGroup>
+
+    <ItemGroup>
+      <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
 
     <ItemGroup>
       <PackageReference Include="SkiaSharp" Version="4.159.0" />

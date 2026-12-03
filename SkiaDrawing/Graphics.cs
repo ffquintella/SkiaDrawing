@@ -288,8 +288,10 @@ namespace SkiaDrawing
         public void SetClip(RectangleF rect, CombineMode combineMode = CombineMode.Replace)
         {
             CheckDisposed();
-            using var skPath = new SKPath();
-            skPath.AddRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom));
+            var builder = new SKPathBuilder();
+            builder.AddRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom), SKPathDirection.Clockwise);
+            using var skPath = builder.Detach();
+            builder.Dispose();
             ApplyClip(skPath, combineMode);
         }
 

@@ -7,11 +7,6 @@ namespace SkiaDrawing
 {
     public class Bitmap : Image
     {
-        private SKBitmap skBitmap;
-
-        private float horizontalResolution = 96.0f;
-        private float verticalResolution   = 96.0f;
-
         #region Constructors
 
         public Bitmap(int width, int height)
@@ -194,13 +189,13 @@ namespace SkiaDrawing
             }
         }
 
-        public float HorizontalResolution
+        public override float HorizontalResolution
         {
             get => horizontalResolution;
             set => horizontalResolution = value;
         }
 
-        public float VerticalResolution
+        public override float VerticalResolution
         {
             get => verticalResolution;
             set => verticalResolution = value;
@@ -267,7 +262,7 @@ namespace SkiaDrawing
 
             using (var canvas = new SKCanvas(newSkBitmap))
             {
-                canvas.DrawBitmap(skBitmap, 0, 0);
+                canvas.DrawBitmap(skBitmap, 0, 0, SKSamplingOptions.Default, null);
             }
 
             Bitmap newBmp = new Bitmap(newSkBitmap)
@@ -302,7 +297,7 @@ namespace SkiaDrawing
             {
                 var srcRect = new SKRect(r.X, r.Y, r.X + r.Width, r.Y + r.Height);
                 var dstRect = new SKRect(0, 0, r.Width, r.Height);
-                canvas.DrawBitmap(skBitmap, srcRect, dstRect);
+                canvas.DrawBitmap(skBitmap, srcRect, dstRect, SKSamplingOptions.Default, null);
             }
 
             var newBmp = new Bitmap(newSkBitmap)
@@ -362,7 +357,7 @@ namespace SkiaDrawing
 
         #region Save Methods
 
-        public void Save(string fileName, SKEncodedImageFormat format, int quality = 100)
+        public override void Save(string fileName, SKEncodedImageFormat format, int quality = 100)
         {
             if (string.IsNullOrEmpty(fileName))
                 throw new ArgumentNullException(nameof(fileName));
@@ -392,7 +387,7 @@ namespace SkiaDrawing
             Save(fileName, SKEncodedImageFormat.Png);
         }
 
-        public void Save(Stream stream, SKEncodedImageFormat format, int quality = 100)
+        public override void Save(Stream stream, SKEncodedImageFormat format, int quality = 100)
         {
             if (stream == null)
                 throw new ArgumentNullException(nameof(stream));
@@ -423,7 +418,7 @@ namespace SkiaDrawing
 
         #region Conversion
 
-        public SKBitmap ToSKBitmap()
+        public override SKBitmap ToSKBitmap()
         {
             if (skBitmap == null)
                 throw new ObjectDisposedException(nameof(Bitmap));
@@ -446,13 +441,10 @@ namespace SkiaDrawing
 
         #region IDisposable
 
-        public void Dispose()
+        // Disposal is handled by Image.Dispose (skBitmap is the shared protected field).
+        public override void Dispose()
         {
-            if (skBitmap != null)
-            {
-                skBitmap.Dispose();
-                skBitmap = null;
-            }
+            base.Dispose();
         }
 
         #endregion

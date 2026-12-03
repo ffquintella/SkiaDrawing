@@ -9,7 +9,7 @@ namespace SkiaDrawing
     /// </summary>
     public sealed class GraphicsPath : IDisposable
     {
-        private SKPath path;
+        private SKPathBuilder path;
         private bool disposed;
         private bool startNewFigure = true;
 
@@ -17,13 +17,13 @@ namespace SkiaDrawing
 
         public GraphicsPath(FillMode fillMode)
         {
-            path = new SKPath();
+            path = new SKPathBuilder();
             FillMode = fillMode;
         }
 
         private GraphicsPath(SKPath source, bool startNewFigure)
         {
-            path = new SKPath(source);
+            path = new SKPathBuilder(source) { FillType = source.FillType };
             this.startNewFigure = startNewFigure;
         }
 
@@ -33,14 +33,15 @@ namespace SkiaDrawing
             set { CheckDisposed(); path.FillType = value == FillMode.Winding ? SKPathFillType.Winding : SKPathFillType.EvenOdd; }
         }
 
-        public int PointCount { get { CheckDisposed(); return path.PointCount; } }
+        public int PointCount { get { CheckDisposed(); using var s = Snap(); return s.PointCount; } }
 
         public PointF[] PathPoints
         {
             get
             {
                 CheckDisposed();
-                var pts = path.Points;
+                using var snap = Snap();
+                var pts = snap.Points;
                 var result = new PointF[pts.Length];
                 for (int i = 0; i < pts.Length; i++)
                     result[i] = new PointF(pts[i].X, pts[i].Y);
@@ -69,15 +70,14 @@ namespace SkiaDrawing
         public void CloseAllFigures()
         {
             CheckDisposed();
-            var closed = CloseEveryContour(path);
-            path.Dispose();
-            path = closed;
+            using var snap = Snap();
+            SetFrom(CloseEveryContour(snap));
             startNewFigure = true;
         }
 
         private static SKPath CloseEveryContour(SKPath src)
         {
-            var result = new SKPath { FillType = src.FillType };
+            var result = new SKPathBuilder { FillType = src.FillType };
             using var iter = src.CreateIterator(false);
             var pts = new SKPoint[4];
             bool open = false;
@@ -97,7 +97,9 @@ namespace SkiaDrawing
                 }
             }
             if (open) result.Close();
-            return result;
+            var built = result.Detach();
+            result.Dispose();
+            return built;
         }
 
         public void AddLine(float x1, float y1, float x2, float y2)
@@ -181,7 +183,8 @@ namespace SkiaDrawing
             if (addingPath == null) throw new ArgumentNullException(nameof(addingPath));
             CheckDisposed();
             addingPath.CheckDisposed();
-            path.AddPath(addingPath.path, connect ? SKPathAddMode.Extend : SKPathAddMode.Append);
+            using (var other = addingPath.Snap())
+                path.AddPath(other, connect ? SKPathAddMode.Extend : SKPathAddMode.Append);
             startNewFigure = addingPath.startNewFigure;
         }
 
@@ -291,8 +294,8 @@ namespace SkiaDrawing
         {
             CheckDisposed();
             if (flatness <= 0f) flatness = 0.25f;
-            if (matrix != null) path.Transform(matrix.ToSKMatrix());
-            ReplacePath(MapFlattened(null, flatness));
+            if (matrix != null) TransformInPlace(matrix);
+            SetFrom(MapFlattened(null, flatness));
         }
 
         /// <summary>Replaces the path with its outline when stroked with <paramref name="pen"/>.</summary>
@@ -300,13 +303,14 @@ namespace SkiaDrawing
         {
             if (pen == null) throw new ArgumentNullException(nameof(pen));
             CheckDisposed();
-            if (path.PointCount == 0) return;
-            if (matrix != null) path.Transform(matrix.ToSKMatrix());
+            if (PointCount == 0) return;
+            if (matrix != null) TransformInPlace(matrix);
             using var paint = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = pen.Width };
-            var outline = paint.GetFillPath(path);
+            using var snap = Snap();
+            using var outline = paint.GetFillPath(snap);
             if (outline == null) return;
-            outline.FillType = SKPathFillType.Winding;
-            ReplacePath(outline);
+            SetFrom(outline);
+            path.FillType = SKPathFillType.Winding;
         }
 
         /// <summary>Warps the path: three destination points define a parallelogram, four a quadrilateral
@@ -321,7 +325,7 @@ namespace SkiaDrawing
                 throw new ArgumentException("The source rectangle must not be empty.", nameof(srcRect));
             CheckDisposed();
             if (flatness <= 0f) flatness = 0.25f;
-            if (matrix != null) path.Transform(matrix.ToSKMatrix());
+            if (matrix != null) TransformInPlace(matrix);
 
             PointF tl = destPoints[0], tr = destPoints[1], bl = destPoints[2];
             PointF br = destPoints.Length == 4 ? destPoints[3] : new PointF(tr.X + bl.X - tl.X, tr.Y + bl.Y - tl.Y);
@@ -351,7 +355,7 @@ namespace SkiaDrawing
                 };
             }
 
-            ReplacePath(MapFlattened(map, flatness));
+            SetFrom(MapFlattened(map, flatness));
         }
 
         // Projective mapping of the unit square (0,0)(1,0)(1,1)(0,1) to the quad p0,p1,p2,p3 (Heckbert).
@@ -379,24 +383,27 @@ namespace SkiaDrawing
         public void Reverse()
         {
             CheckDisposed();
-            var reversed = new SKPath { FillType = path.FillType };
-            reversed.AddPathReverse(path);
-            ReplacePath(reversed);
+            using var snap = Snap();
+            var reversed = new SKPathBuilder { FillType = path.FillType };
+            reversed.ReverseAddPath(snap);
+            SetFrom(reversed.Detach());
+            reversed.Dispose();
         }
 
         /// <summary>Gets the last point of the path.</summary>
         public PointF GetLastPoint()
         {
             CheckDisposed();
-            if (path.PointCount == 0) throw new InvalidOperationException("The path is empty.");
-            return new PointF(path.LastPoint.X, path.LastPoint.Y);
+            using var snap = Snap();
+            if (snap.PointCount == 0) throw new InvalidOperationException("The path is empty.");
+            return new PointF(snap.LastPoint.X, snap.LastPoint.Y);
         }
 
         /// <summary>Gets the bounds including the stroke of <paramref name="pen"/> and a transform.</summary>
         public RectangleF GetBounds(Matrix matrix, Pen pen = null)
         {
             CheckDisposed();
-            using var copy = new SKPath(path);
+            using var copy = Snap();
             if (pen != null)
             {
                 using var paint = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = pen.Width };
@@ -408,24 +415,45 @@ namespace SkiaDrawing
 
         private static RectangleF BoundsOf(SKPath p, Matrix matrix)
         {
-            if (matrix != null) p.Transform(matrix.ToSKMatrix());
             if (p.PointCount == 0) return new RectangleF();
+            using var moved = new SKPath();
+            if (matrix != null)
+            {
+                var m = matrix.ToSKMatrix();
+                p.Transform(in m, moved);
+                p = moved;
+            }
             var b = p.TightBounds;
             return new RectangleF(b.Left, b.Top, b.Width, b.Height);
         }
 
-        private void ReplacePath(SKPath replacement)
+        // Immutable snapshot of the current geometry; the caller disposes it.
+        private SKPath Snap() => path.Snapshot();
+
+        // Replaces the builder content with the given path (the caller keeps ownership of it).
+        private void SetFrom(SKPath replacement)
         {
+            var fill = replacement.FillType;
             path.Dispose();
-            path = replacement;
+            path = new SKPathBuilder(replacement) { FillType = fill };
+        }
+
+        private void TransformInPlace(Matrix matrix)
+        {
+            var m = matrix.ToSKMatrix();
+            using var snap = Snap();
+            using var moved = new SKPath();
+            snap.Transform(in m, moved);
+            SetFrom(moved);
         }
 
         // Rebuilds the path with every curve subdivided into lines, optionally mapping each point.
         private SKPath MapFlattened(Func<SKPoint, SKPoint> map, float flatness)
         {
-            var result = new SKPath { FillType = path.FillType };
+            var result = new SKPathBuilder { FillType = path.FillType };
             Func<SKPoint, SKPoint> m = map ?? (pt => pt);
-            using var iter = path.CreateIterator(false);
+            using var snapshot = Snap();
+            using var iter = snapshot.CreateIterator(false);
             var pts = new SKPoint[4];
             SKPoint start = default, last = default;
             SKPathVerb verb;
@@ -466,13 +494,15 @@ namespace SkiaDrawing
                         break;
                 }
             }
-            return result;
+            var built = result.Detach();
+            result.Dispose();
+            return built;
         }
 
         private static SKPoint Lerp(SKPoint a, SKPoint b, float t)
             => new SKPoint(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t);
 
-        private static void FlattenCubic(SKPath target, Func<SKPoint, SKPoint> map,
+        private static void FlattenCubic(SKPathBuilder target, Func<SKPoint, SKPoint> map,
                                          SKPoint p0, SKPoint p1, SKPoint p2, SKPoint p3, float flatness)
         {
             // Segment count from the second-difference bound: n = ceil(sqrt( sqrt(dd) / (8*flatness)*... )).
@@ -498,8 +528,9 @@ namespace SkiaDrawing
         public RectangleF GetBounds()
         {
             CheckDisposed();
-            if (path.PointCount == 0) return new RectangleF();
-            SKRect b = path.TightBounds;
+            using var snap = Snap();
+            if (snap.PointCount == 0) return new RectangleF();
+            SKRect b = snap.TightBounds;
             return new RectangleF(b.Left, b.Top, b.Width, b.Height);
         }
 
@@ -507,7 +538,8 @@ namespace SkiaDrawing
         public bool IsVisible(float x, float y)
         {
             CheckDisposed();
-            return path.Contains(x, y);
+            using var snap = Snap();
+            return snap.Contains(x, y);
         }
 
         public bool IsVisible(PointF point) => IsVisible(point.X, point.Y);
@@ -518,7 +550,8 @@ namespace SkiaDrawing
             if (pen == null) throw new ArgumentNullException(nameof(pen));
             CheckDisposed();
             using var paint = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = pen.Width };
-            using var outline = paint.GetFillPath(path);
+            using var snap = Snap();
+            using var outline = paint.GetFillPath(snap);
             return outline != null && outline.Contains(x, y);
         }
 
@@ -528,7 +561,7 @@ namespace SkiaDrawing
         {
             if (matrix == null) throw new ArgumentNullException(nameof(matrix));
             CheckDisposed();
-            path.Transform(matrix.ToSKMatrix());
+            TransformInPlace(matrix);
         }
 
         /// <summary>Removes all points and resets the fill mode to Alternate.</summary>
@@ -543,7 +576,8 @@ namespace SkiaDrawing
         public GraphicsPath Clone()
         {
             CheckDisposed();
-            return new GraphicsPath(path, startNewFigure);
+            using var snap = Snap();
+            return new GraphicsPath(snap, startNewFigure);
         }
 
         #endregion
@@ -554,7 +588,7 @@ namespace SkiaDrawing
         public SKPath ToSKPath()
         {
             CheckDisposed();
-            return new SKPath(path);
+            return Snap();
         }
 
         #endregion
@@ -563,10 +597,18 @@ namespace SkiaDrawing
         // just started (or the path is empty).
         private void ConnectTo(float x, float y)
         {
-            if (startNewFigure || path.PointCount == 0)
+            if (startNewFigure)
+            {
                 path.MoveTo(x, y);
-            else if (path.LastPoint.X != x || path.LastPoint.Y != y)
-                path.LineTo(x, y);
+            }
+            else
+            {
+                using var snap = Snap();
+                if (snap.PointCount == 0)
+                    path.MoveTo(x, y);
+                else if (snap.LastPoint.X != x || snap.LastPoint.Y != y)
+                    path.LineTo(x, y);
+            }
             startNewFigure = false;
         }
 

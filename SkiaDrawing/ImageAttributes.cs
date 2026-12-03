@@ -13,11 +13,9 @@ namespace SkiaDrawing
         private bool hasColorMatrix;
 
         private float gamma = 1.0f;
-        private bool hasGamma;
 
         private Color colorKeyLow;
         private Color colorKeyHigh;
-        private bool hasColorKey;
 
         private WrapMode wrapMode = WrapMode.Clamp;  // if you define a WrapMode enum
         private Color wrapModeColor = Color.Transparent;
@@ -60,7 +58,6 @@ namespace SkiaDrawing
             if (gamma <= 0f)
                 throw new ArgumentOutOfRangeException(nameof(gamma), "Gamma must be positive.");
             this.gamma = gamma;
-            this.hasGamma = true;
         }
 
         /// <summary>
@@ -69,7 +66,6 @@ namespace SkiaDrawing
         public void ClearGamma()
         {
             gamma = 1.0f;
-            hasGamma = false;
         }
 
         #endregion
@@ -86,7 +82,6 @@ namespace SkiaDrawing
         {
             colorKeyLow = lowColor;
             colorKeyHigh = highColor;
-            hasColorKey = true;
         }
 
         /// <summary>
@@ -96,7 +91,6 @@ namespace SkiaDrawing
         {
             colorKeyLow = Color.Empty;
             colorKeyHigh = Color.Empty;
-            hasColorKey = false;
         }
 
         #endregion

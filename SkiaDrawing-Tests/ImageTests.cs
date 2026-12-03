@@ -60,7 +60,7 @@ public void Save_WithNullFilename_ThrowsArgumentNullException()
 public void Save_WithNullStream_ThrowsArgumentNullException()
 {
     var image = Image.FromFile("testImages/white.png");
-    Assert.Throws<ArgumentNullException>(() => image.Save((Stream)null, SKEncodedImageFormat.Png));
+    Assert.Throws<ArgumentNullException>(() => image.Save((Stream)null!, SKEncodedImageFormat.Png));
 }
 
 [Fact]

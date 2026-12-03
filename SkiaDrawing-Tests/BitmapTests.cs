@@ -26,7 +26,7 @@ namespace SkiaDrawing.Tests
             
             var pixelPngData = Convert.FromBase64String(pxlPng);
             
-            string assemblyRunDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+            string assemblyRunDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
             var fileName = Path.Combine(assemblyRunDir, "test.png");
             File.WriteAllBytes(fileName, pixelPngData);
             var bitmap = new Bitmap(fileName);
@@ -227,7 +227,7 @@ namespace SkiaDrawing.Tests
         [Fact]
         public void RotateFlip_ThrowsArgumentNullException_WhenBitmapIsNull()
         {
-            Bitmap bmp = null;
+            Bitmap bmp = null!;
             Assert.Throws<ArgumentNullException>(() => bmp.RotateFlip(RotateFlipType.Rotate90FlipNone));
         }
     }

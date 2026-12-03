@@ -172,7 +172,7 @@ namespace SkiaDrawing
 
         #region Disposal
 
-        public void Dispose()
+        public virtual void Dispose()
         {
             if (!disposed)
             {
