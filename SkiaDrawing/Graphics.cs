@@ -7,6 +7,7 @@ namespace SkiaDrawing
     {
         private SKCanvas canvas;
         private bool disposed;
+        private readonly int baseSaveCount;
 
         // Example InterpolationMode property and other members...
         private InterpolationMode interpolationMode = InterpolationMode.Default;
@@ -19,6 +20,8 @@ namespace SkiaDrawing
         private Graphics(SKCanvas skCanvas)
         {
             canvas = skCanvas ?? throw new ArgumentNullException(nameof(skCanvas));
+            // Saved so the clip can be reset (Skia clips can only shrink until restored).
+            baseSaveCount = canvas.Save();
         }
 
         public static Graphics FromImage(Bitmap bitmap)
@@ -209,7 +212,210 @@ namespace SkiaDrawing
 
         #endregion
 
+
+        #region Paths and Regions
+
+        public void DrawPath(Pen pen, GraphicsPath path)
+        {
+            if (pen == null) throw new ArgumentNullException(nameof(pen));
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            CheckDisposed();
+
+            using var paint = new SKPaint
+            {
+                Color = pen.Color.ToSKColor(),
+                Style = SKPaintStyle.Stroke,
+                StrokeWidth = pen.Width,
+                IsAntialias = true
+            };
+            using var skPath = path.ToSKPath();
+            canvas.DrawPath(skPath, paint);
+        }
+
+        public void FillPath(Brush brush, GraphicsPath path)
+        {
+            if (brush == null) throw new ArgumentNullException(nameof(brush));
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            CheckDisposed();
+
+            using var paint = new SKPaint
+            {
+                Color = brush.Color.ToSKColor(),
+                Style = SKPaintStyle.Fill,
+                IsAntialias = true
+            };
+            using var skPath = path.ToSKPath();
+            canvas.DrawPath(skPath, paint);
+        }
+
+        public void FillRegion(Brush brush, Region region)
+        {
+            if (brush == null) throw new ArgumentNullException(nameof(brush));
+            if (region == null) throw new ArgumentNullException(nameof(region));
+            CheckDisposed();
+
+            using var paint = new SKPaint
+            {
+                Color = brush.Color.ToSKColor(),
+                Style = SKPaintStyle.Fill,
+                IsAntialias = false
+            };
+            using var skPath = region.ToSKPath();
+            canvas.DrawPath(skPath, paint);
+        }
+
+        // The clip is tracked as a device-space SKRegion (null = no clip) so every CombineMode can be
+        // computed; it is re-applied to the canvas after each change.
+        private SKRegion deviceClip;
+
+        /// <summary>Combines the clip with the given region (in world coordinates). Default: replace.</summary>
+        public void SetClip(Region region, CombineMode combineMode = CombineMode.Replace)
+        {
+            if (region == null) throw new ArgumentNullException(nameof(region));
+            CheckDisposed();
+            using var skPath = region.ToSKPath();
+            ApplyClip(skPath, combineMode);
+        }
+
+        public void SetClip(GraphicsPath path, CombineMode combineMode = CombineMode.Replace)
+        {
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            CheckDisposed();
+            using var skPath = path.ToSKPath();
+            ApplyClip(skPath, combineMode);
+        }
+
+        public void SetClip(RectangleF rect, CombineMode combineMode = CombineMode.Replace)
+        {
+            CheckDisposed();
+            using var skPath = new SKPath();
+            skPath.AddRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom));
+            ApplyClip(skPath, combineMode);
+        }
+
+        public void SetClip(Rectangle rect, CombineMode combineMode = CombineMode.Replace)
+            => SetClip(new RectangleF(rect.X, rect.Y, rect.Width, rect.Height), combineMode);
+
+        public void IntersectClip(Region region) => SetClip(region, CombineMode.Intersect);
+
+        public void IntersectClip(RectangleF rect) => SetClip(rect, CombineMode.Intersect);
+
+        public void ExcludeClip(Region region) => SetClip(region, CombineMode.Exclude);
+
+        public void ExcludeClip(RectangleF rect) => SetClip(rect, CombineMode.Exclude);
+
+        public void ExcludeClip(Rectangle rect) => SetClip(rect, CombineMode.Exclude);
+
+        /// <summary>Gets or sets the clip region in world coordinates (infinite when there is no clip).</summary>
+        public Region Clip
+        {
+            get => GetClip();
+            set
+            {
+                if (value == null) throw new ArgumentNullException(nameof(value));
+                SetClip(value);
+            }
+        }
+
+        /// <summary>Returns a copy of the current clip as a Region in world coordinates.</summary>
+        public Region GetClip()
+        {
+            CheckDisposed();
+            if (deviceClip == null) return new Region();
+
+            var region = Region.FromSKRegion(deviceClip);
+            if (!canvas.TotalMatrix.IsIdentity && canvas.TotalMatrix.TryInvert(out SKMatrix inverse))
+            {
+                using var m = Matrix.FromSKMatrix(inverse);
+                region.Transform(m);
+            }
+            return region;
+        }
+
+        /// <summary>Removes any clipping, keeping the current transform.</summary>
+        public void ResetClip()
+        {
+            CheckDisposed();
+            deviceClip?.Dispose();
+            deviceClip = null;
+            RestoreBaseClip();
+        }
+
+        private void RestoreBaseClip()
+        {
+            SKMatrix current = canvas.TotalMatrix;
+            canvas.RestoreToCount(baseSaveCount);
+            canvas.Save();
+            canvas.SetMatrix(current);
+        }
+
+        private void ApplyClip(SKPath worldClip, CombineMode mode)
+        {
+            // Rasterize the new shape in device space.
+            using var devicePath = new SKPath(worldClip);
+            devicePath.Transform(canvas.TotalMatrix);
+            using var big = new SKRegion();
+            big.SetRect(new SKRectI(-4194304, -4194304, 4194304, 4194304));
+            var shape = new SKRegion();
+            shape.SetPath(devicePath, big);
+
+            SKRegion result;
+            if (mode == CombineMode.Replace)
+            {
+                result = shape;
+            }
+            else
+            {
+                // A missing clip behaves as an infinite region.
+                result = deviceClip != null ? new SKRegion(deviceClip) : new SKRegion(big);
+                var op = mode switch
+                {
+                    CombineMode.Intersect => SKRegionOperation.Intersect,
+                    CombineMode.Union => SKRegionOperation.Union,
+                    CombineMode.Xor => SKRegionOperation.XOR,
+                    CombineMode.Exclude => SKRegionOperation.Difference,
+                    CombineMode.Complement => SKRegionOperation.ReverseDifference,
+                    _ => throw new ArgumentOutOfRangeException(nameof(mode))
+                };
+                result.Op(shape, op);
+                shape.Dispose();
+            }
+
+            deviceClip?.Dispose();
+            deviceClip = result;
+
+            RestoreBaseClip();
+            canvas.ClipRegion(deviceClip, SKClipOperation.Intersect);
+        }
+
+        #endregion
+
         #region Transforms
+
+        /// <summary>Gets or sets the world transformation as a Matrix (a copy is returned).</summary>
+        public Matrix Transform
+        {
+            get
+            {
+                CheckDisposed();
+                return Matrix.FromSKMatrix(canvas.TotalMatrix);
+            }
+            set
+            {
+                if (value == null) throw new ArgumentNullException(nameof(value));
+                CheckDisposed();
+                canvas.SetMatrix(value.ToSKMatrix());
+            }
+        }
+
+        public void MultiplyTransform(Matrix matrix, MatrixOrder order = MatrixOrder.Prepend)
+        {
+            if (matrix == null) throw new ArgumentNullException(nameof(matrix));
+            CheckDisposed();
+            using var current = Transform;
+            current.Multiply(matrix, order);
+            Transform = current;
+        }
 
         public void TranslateTransform(float dx, float dy)
         {
@@ -263,6 +469,8 @@ namespace SkiaDrawing
         {
             if (!disposed)
             {
+                deviceClip?.Dispose();
+                deviceClip = null;
                 canvas.Dispose();
                 canvas = null;
                 disposed = true;
