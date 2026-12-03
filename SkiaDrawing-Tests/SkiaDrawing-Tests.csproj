@@ -32,12 +32,13 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Folder Include="testImages\" />
+      <Folder Include="testImages/" />
     </ItemGroup>
 
     <ItemGroup>
-      <None Remove="testImages\white.png" />
-      <Content Include="testImages\white.png">
+      <None Remove="testImages/white.png" />
+      <Content Include="testImages/white.png">
+        <Link>testImages/white.png</Link>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </Content>
     </ItemGroup>
