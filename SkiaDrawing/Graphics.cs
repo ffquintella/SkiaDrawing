@@ -134,14 +134,10 @@ namespace SkiaDrawing
             if (image == null) throw new ArgumentNullException(nameof(image));
             CheckDisposed();
 
-            SKPaint paint = new SKPaint
-            {
-                FilterQuality = InterpolationMode.ToSKFilterQuality(),
-                IsAntialias = true
-            };
+            using var paint = new SKPaint { IsAntialias = true };
+            using var skImage = SKImage.FromBitmap(image.ToSKBitmap());
 
-            canvas.DrawBitmap(image.ToSKBitmap(), x, y, paint);
-            paint.Dispose();
+            canvas.DrawImage(skImage, x, y, InterpolationMode.ToSKSamplingOptions(), paint);
         }
 
         /// <summary>
@@ -152,15 +148,14 @@ namespace SkiaDrawing
             if (text == null) throw new ArgumentNullException(nameof(text));
             CheckDisposed();
 
-            SKPaint paint = new SKPaint
+            using var paint = new SKPaint
             {
                 Color = color.ToSKColor(),
-                TextSize = textSize,
                 IsAntialias = true
             };
+            using var skFont = new SKFont { Size = textSize };
 
-            canvas.DrawText(text, x, y, paint);
-            paint.Dispose();
+            canvas.DrawText(text, x, y, SKTextAlign.Left, skFont, paint);
         }
 
         /// <summary>
@@ -173,10 +168,10 @@ namespace SkiaDrawing
             if (brush == null) throw new ArgumentNullException(nameof(brush));
             CheckDisposed();
 
-            using (SKPaint paint = font.ToSKPaint(96f)) // e.g. 96 DPI
+            using (SKFont skFont = font.ToSKFont(96f)) // e.g. 96 DPI
+            using (var paint = new SKPaint { Color = brush.Color.ToSKColor(), IsAntialias = true })
             {
-                paint.Color = brush.Color.ToSKColor();
-                canvas.DrawText(text, x, y, paint);
+                canvas.DrawText(text, x, y, SKTextAlign.Left, skFont, paint);
             }
         }
 
@@ -197,13 +192,13 @@ namespace SkiaDrawing
             CheckDisposed();
 
             // Create a paint from the Font. Assume 96 DPI or adjust if needed.
-            using (SKPaint paint = f.ToSKPaint(96f))
+            using (SKFont skFont = f.ToSKFont(96f))
             {
                 // measure the width of the text
-                float width = paint.MeasureText(numerics);
+                float width = skFont.MeasureText(numerics);
 
                 // measure the vertical extent via FontMetrics
-                SKFontMetrics metrics = paint.FontMetrics;
+                SKFontMetrics metrics = skFont.Metrics;
                 // The full height can be (metrics.Descent - metrics.Ascent). 
                 // 'Leading' is extra spacing, typically for text lines.
                 float height = metrics.Descent - metrics.Ascent;

@@ -74,9 +74,8 @@ namespace SkiaDrawing
             // We'll do it similarly to "DrawBitmap(..., srcRect, destRect)" approach:
             using (var paint = new SkiaSharp.SKPaint())
             {
-                paint.FilterQuality = g.InterpolationMode.ToSKFilterQuality();
                 paint.IsAntialias = true; // or as needed
-                g.DrawImage(b, skSrc, skDest, paint);
+                g.DrawImage(b, skSrc, skDest, g.InterpolationMode.ToSKSamplingOptions(), paint);
             }
         }
 
@@ -86,7 +85,7 @@ namespace SkiaDrawing
         /// DrawImage override to draw the portion of 'b' from 'skSrc' to 'skDest' 
         /// using the provided paint. This leverages SkiaSharp's canvas.DrawBitmap API.
         /// </summary>
-        private static void DrawImage(this Graphics g, Bitmap b, SkiaSharp.SKRect skSrc, SkiaSharp.SKRect skDest, SkiaSharp.SKPaint paint)
+        private static void DrawImage(this Graphics g, Bitmap b, SkiaSharp.SKRect skSrc, SkiaSharp.SKRect skDest, SkiaSharp.SKSamplingOptions sampling, SkiaSharp.SKPaint paint)
         {
             // We have a float-based drawImage approach in the Graphics class for a single draw call:
             // But let's replicate or call a new method. We'll do direct Skia calls here for demonstration.
@@ -105,7 +104,8 @@ namespace SkiaDrawing
             var canvas = (SkiaSharp.SKCanvas)canvasObj;
 
             // Now draw the portion
-            canvas.DrawBitmap(b.ToSKBitmap(), skSrc, skDest, paint);
+            using var skImage = SkiaSharp.SKImage.FromBitmap(b.ToSKBitmap());
+            canvas.DrawImage(skImage, skSrc, skDest, sampling, paint);
         }
         
         /// <summary>
@@ -194,8 +194,6 @@ namespace SkiaDrawing
             // possibly a color filter from attributes.
             using (var paint = new SkiaSharp.SKPaint())
             {
-                // If you have a method like g.InterpolationMode.ToSKFilterQuality(), call it here:
-                paint.FilterQuality = g.InterpolationMode.ToSKFilterQuality(); 
                 paint.IsAntialias = true;
 
                 // If attributes != null, retrieve color filter
@@ -208,7 +206,8 @@ namespace SkiaDrawing
 
                 // Now we draw the portion of the bitmap
                 var canvas = GetCanvas(g);
-                canvas.DrawBitmap(b.ToSKBitmap(), skSrc, skDest, paint);
+                using var skImage = SkiaSharp.SKImage.FromBitmap(b.ToSKBitmap());
+                canvas.DrawImage(skImage, skSrc, skDest, g.InterpolationMode.ToSKSamplingOptions(), paint);
             }
         }
 
@@ -452,20 +451,17 @@ namespace SkiaDrawing
 
             g.CheckDisposed();
 
-            using (SKPaint paint = font.ToSKPaint(96f)) // Assume 96 DPI scaling
+            using (SKFont skFont = font.ToSKFont(96f)) // Assume 96 DPI scaling
+            using (var paint = new SKPaint { Color = brush.Color.ToSKColor(), IsAntialias = true })
             {
-                // Apply the brush color
-                paint.Color = brush.Color.ToSKColor();
-
                 // Measure text bounds
-                SKRect textBounds = new SKRect();
-                paint.MeasureText(text, ref textBounds);
+                skFont.MeasureText(text, out SKRect textBounds);
 
                 float x = point.X;
                 float y = point.Y;
 
                 // Apply StringFormat settings
-                format.ApplyTo(paint, textBounds);
+                SKTextAlign textAlign = format.ApplyTo(skFont, textBounds);
 
                 // Adjust vertical alignment
                 switch (format.LineAlignment)
@@ -490,7 +486,7 @@ namespace SkiaDrawing
                 }
 
                 // Draw the text
-                g.ToSKCanvas().DrawText(text, x, y, paint);
+                g.ToSKCanvas().DrawText(text, x, y, textAlign, skFont, paint);
             }
         }
 

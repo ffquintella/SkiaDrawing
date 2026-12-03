@@ -69,7 +69,7 @@ namespace SkiaDrawing
             SKImageInfo newInfo = new SKImageInfo(s.Width, s.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
             SKBitmap newSkBitmap = new SKBitmap(newInfo);
 
-            bool success = b.ToSKBitmap().ScalePixels(newSkBitmap, SKFilterQuality.High);
+            bool success = b.ToSKBitmap().ScalePixels(newSkBitmap, new SKSamplingOptions(SKCubicResampler.Mitchell));
             if (!success)
                 throw new Exception("Failed to scale the source bitmap to the specified size.");
 
@@ -157,7 +157,7 @@ namespace SkiaDrawing
             SKImageInfo newInfo = new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
             SKBitmap newSkBitmap = new SKBitmap(newInfo);
 
-            bool success = b.ToSKBitmap().ScalePixels(newSkBitmap, SKFilterQuality.High);
+            bool success = b.ToSKBitmap().ScalePixels(newSkBitmap, new SKSamplingOptions(SKCubicResampler.Mitchell));
             if (!success)
                 throw new Exception("Failed to scale the source bitmap to the specified size.");
 
