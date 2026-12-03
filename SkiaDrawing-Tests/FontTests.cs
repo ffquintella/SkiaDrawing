@@ -66,13 +66,13 @@ public class FontTests
     }
 
     [Fact]
-    public void ToSKPaint_ReturnsValidSKPaint()
+    public void ToSKFont_ReturnsValidSKFont()
     {
         var font = new Font("Arial", 12f);
-        var skPaint = font.ToSKPaint();
-        Assert.NotNull(skPaint);
-        Assert.Equal(font.ToSKTypeface(), skPaint.Typeface);
-        Assert.Equal(12f * (96f / 72f), skPaint.TextSize);
+        var skFont = font.ToSKFont();
+        Assert.NotNull(skFont);
+        Assert.Equal(font.ToSKTypeface(), skFont.Typeface);
+        Assert.Equal(12f * (96f / 72f), skFont.Size);
     }
 
     [Fact]

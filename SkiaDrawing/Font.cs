@@ -116,14 +116,14 @@ namespace SkiaDrawing
         }
 
         /// <summary>
-        /// Creates an SKPaint with this font’s typeface and size (in pixels).
+        /// Creates an SKFont with this font’s typeface and size (in pixels).
         /// By default, 1 point = 1.3333... device pixels at 96 DPI,
         /// so you might multiply size by (DPI / 72) if you want approximate point scaling.
         /// In a simplified approach, you can treat size as direct pixels or use a conversion.
         /// </summary>
         /// <param name="dpi">The desired DPI for converting points to device pixels. If not needed, pass 96 or 72, etc.</param>
-        /// <returns>A new SKPaint object using this font’s typeface and size in pixels.</returns>
-        public SKPaint ToSKPaint(float dpi = 96f)
+        /// <returns>A new SKFont object using this font’s typeface and size in pixels.</returns>
+        public SKFont ToSKFont(float dpi = 96f)
         {
             CheckDisposed();
 
@@ -131,15 +131,13 @@ namespace SkiaDrawing
             // By default, 1 point = 1/72 inch, so at 96 DPI => * (96 / 72) = 1.3333
             float pixelSize = size * (dpi / 72f);
 
-            SKPaint paint = new SKPaint
+            SKFont skFont = new SKFont(skTypeface, pixelSize)
             {
-                Typeface   = skTypeface,
-                TextSize   = pixelSize,
-                IsAntialias = true
+                Edging = SKFontEdging.Antialias
             };
             // If you want to check style for underline/strike, do it in drawing code or here.
 
-            return paint;
+            return skFont;
         }
 
         #endregion

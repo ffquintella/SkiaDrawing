@@ -86,39 +86,44 @@ namespace SkiaDrawing
         };
 
         /// <summary>
-        /// Applies the string format settings to an SKPaint object for SkiaSharp text rendering.
+        /// Applies the string format settings to an SKFont and returns the text alignment
+        /// to use when drawing (text alignment is a draw-call parameter in SkiaSharp 4).
         /// </summary>
-        public void ApplyTo(SKPaint paint, SKRect textBounds)
+        public SKTextAlign ApplyTo(SKFont font, SKRect textBounds)
         {
-            if (paint == null)
-                throw new ArgumentNullException(nameof(paint));
+            if (font == null)
+                throw new ArgumentNullException(nameof(font));
+
+            SKTextAlign textAlign;
 
             // Horizontal alignment
             switch (Alignment)
             {
                 case StringAlignment.Center:
-                    paint.TextAlign = SKTextAlign.Center;
+                    textAlign = SKTextAlign.Center;
                     break;
                 case StringAlignment.Far:
-                    paint.TextAlign = SKTextAlign.Right;
+                    textAlign = SKTextAlign.Right;
                     break;
                 case StringAlignment.Near:
                 default:
-                    paint.TextAlign = SKTextAlign.Left;
+                    textAlign = SKTextAlign.Left;
                     break;
             }
 
             // Right-to-left text direction (affects text positioning)
             if (DirectionRightToLeft)
             {
-                paint.TextAlign = SKTextAlign.Right;
+                textAlign = SKTextAlign.Right;
             }
 
             // Trimming (handled by clipping or ellipsis text replacement)
             if (Trimming == StringTrimming.EllipsisCharacter || Trimming == StringTrimming.EllipsisWord)
             {
-                paint.LcdRenderText = true; // Improve text readability for ellipsis
+                font.Edging = SKFontEdging.SubpixelAntialias; // Improve text readability for ellipsis
             }
+
+            return textAlign;
         }
 
         /// <summary>

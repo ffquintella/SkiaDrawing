@@ -57,12 +57,16 @@ The following features are currently supported:
 - Size
 - Image
 - ImageFormat
-
-The following features are not yet supported:
-
-- Region
-- Path
 - Matrix
+- GraphicsPath
+- Region (integer-pixel based; paths and float rectangles are rasterized to the pixel grid)
+
+`GraphicsPath` also supports curves (`AddCurve`, `AddClosedCurve`, `AddBeziers`), `AddPie`, `AddString`,
+`Flatten`, `Widen`, `Warp` (perspective and bilinear), `Reverse` and `GetBounds(Matrix, Pen)`.
+
+`Graphics` supports `Transform`, `MultiplyTransform`, `DrawPath`, `FillPath`, `FillRegion`, `SetClip`
+(every `CombineMode`), `IntersectClip`, `ExcludeClip`, `Clip`/`GetClip` and `ResetClip`. The clip is
+rasterized to the pixel grid (no anti-aliased clip edges).
 
 ## No intended features
 - ScreenCapture
