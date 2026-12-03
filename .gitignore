@@ -50,3 +50,6 @@ coverage/
 
 # Ignore arquivos gerados pelo sistema
 _ReSharper.*
+
+# Pacotes gerados pelo make pack
+artifacts/

@@ -3,6 +3,19 @@
 This is an implementation of the methods of System.Drawing in SkiaSharp. It is a work in progress and is not yet complete. The goal is to provide a drop-in replacement for System.Drawing that uses SkiaSharp for rendering.
 
 
+## Requirements
+
+- .NET 10 or .NET 11 (`net10.0`, `net11.0`)
+- SkiaSharp 4.x (installed automatically as a dependency)
+
+## Migrating from 1.x
+
+Version 2.0 dropped `net8.0` and moved to SkiaSharp 4, which changed some public APIs:
+
+- `InterpolationMode.ToSKFilterQuality()` is now `ToSKSamplingOptions()`.
+- `Font.ToSKPaint()` is now `Font.ToSKFont()`.
+- `StringFormat.ApplyTo(SKPaint, ...)` is now `ApplyTo(SKFont, ...)` and returns the `SKTextAlign` to use.
+
 ## Usage
 
 To use this library, you need to add a reference to the SkiaDrawing project in your project. Then, you can use the SkiaDrawing namespace in your code.
@@ -70,3 +83,14 @@ rasterized to the pixel grid (no anti-aliased clip edges).
 
 ## No intended features
 - ScreenCapture
+
+## Building and publishing
+
+A `Makefile` wraps the common tasks (run `make help` to list them):
+
+```bash
+make test      # build and run the unit tests
+make pack      # create artifacts/SkiaDrawing.<version>.nupkg
+make publish   # push to nuget.org (requires NUGET_API_KEY in the environment)
+make tag       # create and push the Releases/<version> git tag
+```
