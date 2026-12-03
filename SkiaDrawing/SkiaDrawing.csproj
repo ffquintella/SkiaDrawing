@@ -12,10 +12,10 @@
         <PackageLicenseUrl>https://github.com/ffquintella/SkiaDrawing/blob/main/LICENSE</PackageLicenseUrl>
         <RepositoryUrl>https://github.com/ffquintella/SkiaDrawing</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
-        <AssemblyVersion>2.1.0</AssemblyVersion>
-        <FileVersion>2.1.0</FileVersion>
+        <AssemblyVersion>2.1.1</AssemblyVersion>
+        <FileVersion>2.1.1</FileVersion>
         <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-        <Version>2.1.0</Version>
+        <Version>2.1.1</Version>
     </PropertyGroup>
 
     <ItemGroup>
