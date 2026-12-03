@@ -13,10 +13,10 @@
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <RepositoryUrl>https://github.com/ffquintella/SkiaDrawing</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
-        <AssemblyVersion>2.1.1</AssemblyVersion>
-        <FileVersion>2.1.1</FileVersion>
+        <AssemblyVersion>2.1.2</AssemblyVersion>
+        <FileVersion>2.1.2</FileVersion>
         <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-        <Version>2.1.1</Version>
+        <Version>2.1.2</Version>
     </PropertyGroup>
 
     <ItemGroup>
